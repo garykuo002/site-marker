@@ -87,20 +87,43 @@ textarea.field{min-height:60px;resize:vertical}
 .preview{width:100%;max-height:200px;object-fit:contain;border-radius:10px;background:#eef1f5;display:none;margin-top:8px}
 .help{font-size:14px;line-height:1.8;color:#333}
 .help ol{padding-left:20px;margin:6px 0}
+.sync{font-size:12px;color:var(--muted);margin-right:4px;white-space:nowrap}
+.sync.err{color:#c0392b}
+#setup .wrap{flex:1;overflow:auto;padding:calc(env(safe-area-inset-top) + 40px) 22px 30px;max-width:480px;margin:0 auto;width:100%}
+#setup h2{margin:12px 0 6px;font-size:24px}
+#setup p{color:var(--muted);line-height:1.7;font-size:14px;margin:0 0 18px}
+.code{letter-spacing:4px;text-transform:uppercase;font-weight:600}
+.by{font-size:12px;color:var(--muted)}
+.loading{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
 
+<!-- 加入團隊 -->
+<section id="setup" class="screen">
+  <div class="wrap">
+    <img src="apple-touch-icon.png" width="64" height="64" style="border-radius:14px" alt="">
+    <h2>施工標記</h2>
+    <p>輸入團隊密碼加入後，大家看到的是同一份平面圖、標記和照片。</p>
+    <div class="lbl">你的名字（照片會標示上傳者）</div>
+    <input class="field" id="setName" placeholder="例如：小郭" autocomplete="name">
+    <div class="lbl">團隊密碼</div>
+    <input class="field code" id="setCode" placeholder="6 碼" maxlength="12" autocapitalize="characters" autocomplete="off">
+    <button class="primary" id="setGo" style="width:100%;margin-top:20px;padding:14px">加入</button>
+    <p id="setTip" style="margin-top:14px"></p>
+  </div>
+</section>
+
 <!-- 首頁 -->
-<section id="home" class="screen active">
-  <div class="bar"><h1>施工標記</h1><button class="iconbtn" id="homeMenuBtn">⋯</button></div>
+<section id="home" class="screen">
+  <div class="bar"><h1>施工標記</h1><span class="sync" id="syncHome"></span><button class="iconbtn" id="homeMenuBtn">⋯</button></div>
   <div class="list" id="projList"></div>
   <button class="primary fab" id="newProjBtn">＋ 新增場所</button>
 </section>
 
 <!-- 平面圖 -->
 <section id="plan" class="screen">
-  <div class="bar"><button class="iconbtn" id="backBtn">‹</button><h1 id="planTitle"></h1><button class="iconbtn" id="planMenuBtn">⋯</button></div>
+  <div class="bar"><button class="iconbtn" id="backBtn">‹</button><h1 id="planTitle"></h1><span class="sync" id="syncPlan"></span><button class="iconbtn" id="planMenuBtn">⋯</button></div>
   <div id="viewport">
     <div id="stage"><img id="planImg" alt=""></div>
     <div id="hint"></div>
@@ -120,7 +143,6 @@ textarea.field{min-height:60px;resize:vertical}
 
 <div class="backdrop" id="bd"></div>
 
-<!-- 新增場所 -->
 <div class="sheet" id="projSheet">
   <div class="grab"></div>
   <div class="lbl">場所名稱</div>
@@ -131,11 +153,10 @@ textarea.field{min-height:60px;resize:vertical}
   <div class="row" style="margin-top:16px"><button style="flex:1" data-close>取消</button><button class="primary" style="flex:1" id="createProjBtn">建立</button></div>
 </div>
 
-<!-- 標記內容 -->
 <div class="sheet" id="mkSheet">
   <div class="grab"></div>
   <div class="row">
-    <input class="field" id="mkTitle" placeholder="標記名稱（例如：廁所漏水處）">
+    <input class="field" id="mkTitle" placeholder="標記名稱">
     <button class="iconbtn" id="mkMenuBtn">⋯</button>
   </div>
   <textarea class="field" id="mkNote" placeholder="備註（施工內容、廠商、日期…）"></textarea>
@@ -145,31 +166,24 @@ textarea.field{min-height:60px;resize:vertical}
   <div class="grid" id="grid"></div>
 </div>
 
-<!-- 標記清單 -->
-<div class="sheet" id="listSheet">
-  <div class="grab"></div>
-  <div class="mlist" id="mlist"></div>
-</div>
+<div class="sheet" id="listSheet"><div class="grab"></div><div class="mlist" id="mlist"></div></div>
 
-<!-- 選單 -->
 <div class="sheet" id="menuSheet"><div id="menuBox"></div><button style="width:100%;padding:14px" data-close>取消</button></div>
 
-<!-- 說明 -->
 <div class="sheet" id="helpSheet">
   <div class="grab"></div>
   <div class="help">
     <b>加入 iPhone 主畫面</b>
     <ol><li>用 Safari 開啟這個網址</li><li>點下方「分享」按鈕 ⬆︎</li><li>選「加入主畫面」→「加入」</li></ol>
     <b>使用方式</b>
-    <ol><li>新增場所並上傳平面圖</li><li>按「新增標記」後點平面圖上的位置</li><li>點標記，分別在施工前／中／後加入照片</li><li>兩指可縮放、單指拖曳移動平面圖</li></ol>
-    <b>資料保存</b><br>
-    照片存在這台手機的 App 裡，不會上傳到網路。主畫面 App 和 Safari 的資料是分開的，請固定從主畫面開啟。換手機或怕遺失時，用「匯出備份」存到檔案 App 或雲端硬碟。
-    <div id="usage" style="color:var(--muted);margin-top:8px"></div>
+    <ol><li>新增場所並上傳平面圖</li><li>按「新增標記」後點平面圖上的位置</li><li>點標記，分別在施工前／中／後加入照片</li><li>兩指縮放、單指拖曳平面圖</li></ol>
+    <b>多人共用</b><br>
+    把網址和團隊密碼給同事，他們加入後就會看到同一份資料。畫面每 20 秒自動更新，也可以按「⋯ → 立即同步」。資料存在團隊管理者的 Google 雲端硬碟和試算表，刪除的照片會先進雲端硬碟的垃圾桶。
+    <div id="whoami" style="color:var(--muted);margin-top:8px"></div>
   </div>
   <button style="width:100%;margin-top:12px" data-close>知道了</button>
 </div>
 
-<!-- 照片檢視 -->
 <div id="viewer">
   <div class="vimg" id="vimgBox"><img id="vimg" alt=""></div>
   <div class="vbar">
@@ -186,57 +200,111 @@ textarea.field{min-height:60px;resize:vertical}
 <input type="file" id="planFile" accept="image/*" hidden>
 <input type="file" id="replacePlanFile" accept="image/*" hidden>
 <input type="file" id="photoFile" accept="image/*" multiple hidden>
-<input type="file" id="importFile" accept=".json,application/json" hidden>
 
 <script>
 'use strict';
+const API_URL='https://script.google.com/macros/s/AKfycbzQw8VhB02t_GZeqWk_x_MsVxTMiqeKfFR4Ii46JxgZNj4mI3IhvrqX2vMexrIRIenZ/exec';
 const $=s=>document.querySelector(s);
 const STAGES=[['before','施工前'],['during','施工中'],['after','施工後']];
 const COLORS={before:'var(--before)',during:'var(--during)',after:'var(--after)',none:'var(--none)'};
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{const d=new Date(+t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+const hm=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${p(d.getHours())}:${p(d.getMinutes())}`;};
 
-/* ---------- IndexedDB ---------- */
-let db;
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('floorplan-marker',1);
-  r.onupgradeneeded=()=>{const d=r.result;
-    d.createObjectStore('projects',{keyPath:'id'});
-    d.createObjectStore('plans',{keyPath:'id'});
-    d.createObjectStore('markers',{keyPath:'id'}).createIndex('projectId','projectId');
-    d.createObjectStore('photos',{keyPath:'id'}).createIndex('markerId','markerId');};
-  r.onsuccess=()=>res(db=r.result);r.onerror=()=>rej(r.error);});}
-const store=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
-const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
-const put=(s,v)=>rq(store(s,'readwrite').put(v));
-const del=(s,k)=>rq(store(s,'readwrite').delete(k));
-const get=(s,k)=>rq(store(s).get(k));
-const getAll=s=>rq(store(s).getAll());
-const byIdx=(s,i,v)=>rq(store(s).index(i).getAll(v));
+/* ---------- 設定 ---------- */
+let cfg=null;
+try{cfg=JSON.parse(localStorage.getItem('sm_cfg')||'null');}catch(_){}
+function saveCfg(){try{localStorage.setItem('sm_cfg',JSON.stringify(cfg));}catch(_){}}
+
+/* ---------- 雲端 API ---------- */
+let writeSeq=0;
+async function api(action,payload={},isWrite){
+  if(isWrite)writeSeq++;
+  let r;
+  try{r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,code:cfg&&cfg.code,by:cfg&&cfg.name,...payload})});}
+  catch(e){throw new Error('連不上網路，請稍後再試');}
+  let j;try{j=await r.json();}catch(e){throw new Error('伺服器回應異常');}
+  if(!j.ok)throw new Error(j.error||'伺服器錯誤');
+  return j.data;
+}
+
+/* ---------- 圖片快取（IndexedDB） ---------- */
+let idb=null;
+function openIDB(){return new Promise(res=>{try{const r=indexedDB.open('site-marker-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('img',{keyPath:'id'});r.onsuccess=()=>res(idb=r.result);r.onerror=()=>res(null);}catch(_){res(null);}});}
+function cacheGet(id){return new Promise(res=>{if(!idb)return res(null);try{const q=idb.transaction('img').objectStore('img').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);}catch(_){res(null);}});}
+function cachePut(id,data){try{idb&&idb.transaction('img','readwrite').objectStore('img').put({id,data});}catch(_){}}
+function ab2b64(buf){const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
+function b642ab(s){const bin=atob(s),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b.buffer;}
+const memURL=new Map(),imgWait=new Map();let imgQ=[],imgT=null;
+const blobURL=data=>URL.createObjectURL(new Blob([data],{type:'image/jpeg'}));
+async function imgURL(id){
+  if(!id)return '';
+  if(memURL.has(id))return memURL.get(id);
+  const rec=await cacheGet(id);
+  if(rec){const u=blobURL(rec.data);memURL.set(id,u);return u;}
+  if(imgWait.has(id))return imgWait.get(id).p;
+  let res;const p=new Promise(a=>res=a);imgWait.set(id,{p,res});imgQ.push(id);
+  clearTimeout(imgT);imgT=setTimeout(flushImgs,40);return p;
+}
+async function flushImgs(){
+  const ids=imgQ.splice(0);
+  for(let i=0;i<ids.length;i+=6){
+    const batch=ids.slice(i,i+6);let out={};
+    try{out=await api('images',{ids:batch});}catch(_){}
+    for(const id of batch){const w=imgWait.get(id);imgWait.delete(id);let u='';
+      if(out[id]){const d=b642ab(out[id]);cachePut(id,d);u=blobURL(d);memURL.set(id,u);}
+      w&&w.res(u);}
+  }
+}
+function setImg(el,id){el.dataset.fid=id||'';if(!id)return;imgURL(id).then(u=>{if(el.dataset.fid===id&&u)el.src=u;});}
+function remember(id,data){cachePut(id,data);if(!memURL.has(id))memURL.set(id,blobURL(data));}
+
+/* ---------- 資料狀態與同步 ---------- */
+let S={projects:[],markers:[],photos:[]};
+try{const c=JSON.parse(localStorage.getItem('sm_data')||'null');if(c)S=c;}catch(_){}
+function norm(d){
+  d.projects.forEach(p=>{p.w=+p.w;p.h=+p.h;p.created=+p.created;p.updated=+p.updated;});
+  d.markers.forEach(m=>{m.n=+m.n;m.x=+m.x;m.y=+m.y;m.created=+m.created;});
+  d.photos.forEach(p=>{p.taken=+p.taken;p.created=+p.created;});
+  return d;
+}
+function saveS(){try{localStorage.setItem('sm_data',JSON.stringify(S));}catch(_){}}
+let lastSig='',syncing=false,lastSync=0,syncErr='';
+function syncLabel(){const t=syncErr?'⚠︎ 未同步':lastSync?`已同步 ${hm(lastSync)}`:'同步中…';
+  ['#syncHome','#syncPlan'].forEach(s=>{const e=$(s);e.textContent=t;e.classList.toggle('err',!!syncErr);});}
+async function refresh(force){
+  if(!cfg||syncing)return;syncing=true;const seq=writeSeq;
+  try{
+    const d=norm(await api('list'));syncErr='';lastSync=Date.now();
+    if(seq===writeSeq){const sig=JSON.stringify(d);if(force||sig!==lastSig){lastSig=sig;S=d;saveS();rerender();}}
+  }catch(e){syncErr=e.message;if(/密碼/.test(e.message)){logout();toast(e.message,4000);}}
+  finally{syncing=false;syncLabel();}
+}
+function changed(){lastSig='';saveS();rerender();}
+setInterval(()=>{if(!document.hidden)refresh();},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+addEventListener('online',()=>refresh());
+
+const photosOf=mid=>S.photos.filter(p=>p.markerId===mid).sort((a,b)=>a.taken-b.taken);
+function counts(m){const c={before:0,during:0,after:0};S.photos.forEach(p=>{if(p.markerId===m.id&&c[p.stage]!==undefined)c[p.stage]++;});return c;}
+function status(m){const c=counts(m);return c.after?'after':c.during?'during':c.before?'before':'none';}
 
 /* ---------- 工具 ---------- */
 let toastT;
 function toast(m,ms=1800){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.style.display='none',ms);}
-const urls=new Set();
-function objURL(data,type){const u=URL.createObjectURL(new Blob([data],{type}));urls.add(u);return u;}
-function freeURLs(){urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('無法讀取這張圖片'));i.src=src;});}
 async function compress(file,max,q){
   const u=URL.createObjectURL(file);
-  try{
-    const img=await loadImage(u);
-    let w=img.naturalWidth,h=img.naturalHeight;const r=Math.min(1,max/Math.max(w,h));
-    w=Math.round(w*r);h=Math.round(h*r);
-    const c=document.createElement('canvas');c.width=w;c.height=h;
+  try{const img=await loadImage(u);let w=img.naturalWidth,h=img.naturalHeight;const r=Math.min(1,max/Math.max(w,h));
+    w=Math.round(w*r);h=Math.round(h*r);const c=document.createElement('canvas');c.width=w;c.height=h;
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
-    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
-    return {data:await blob.arrayBuffer(),type:'image/jpeg',w,h};
-  }finally{URL.revokeObjectURL(u);}
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));return {data:await blob.arrayBuffer(),w,h};}
+  finally{URL.revokeObjectURL(u);}
 }
-const fmt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
-function status(m){const c=m.counts||{};return c.after?'after':c.during?'during':c.before?'before':'none';}
 
-/* ---------- 畫面切換與面板 ---------- */
+/* ---------- 畫面與面板 ---------- */
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));}
+const active=id=>$('#'+id).classList.contains('active');
 let openSheetEl=null;
 function openSheet(sel){closeSheet(true);openSheetEl=$(sel);openSheetEl.classList.add('open');$('#bd').classList.add('open');}
 function closeSheet(silent){if(openSheetEl){const was=openSheetEl;openSheetEl.classList.remove('open');openSheetEl=null;if(!silent&&was.id==='mkSheet')deselect();}$('#bd').classList.remove('open');}
@@ -244,35 +312,61 @@ $('#bd').onclick=()=>closeSheet();
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeSheet());
 function menu(items){const box=$('#menuBox');box.innerHTML='';
   items.forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>{closeSheet(true);fn();};box.appendChild(b);});
-  const prev=openSheetEl&&openSheetEl.id;openSheet('#menuSheet');menuReturn=prev;}
-let menuReturn=null;
+  openSheet('#menuSheet');}
+function rerender(){
+  if(active('home'))renderHome();
+  if(active('plan')){
+    const p=S.projects.find(x=>x.id===(cur.project&&cur.project.id));
+    if(!p){closeSheet(true);show('home');renderHome();toast('這個場所已被刪除');return;}
+    const planChanged=p.planId!==cur.project.planId;cur.project=p;$('#planTitle').textContent=p.name;
+    if(planChanged)setPlanImage(p);
+    renderMarkers();
+    if(cur.sel){const m=S.markers.find(x=>x.id===cur.sel.id);
+      if(!m){closeSheet(true);cur.sel=null;toast('這個標記已被刪除');}
+      else{cur.sel=m;if(openSheetEl&&openSheetEl.id==='mkSheet')renderSheet();}}
+  }
+}
 
-/* ---------- 首頁 ---------- */
+/* ---------- 加入團隊 ---------- */
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-async function renderHome(){
-  freeURLs();
-  const ps=(await getAll('projects')).sort((a,b)=>b.updated-a.updated);
-  const list=$('#projList');let html='';
-  if(isIOS&&!standalone)html+=`<div class="banner">📲 建議加入主畫面使用：點 Safari 的「分享」⬆︎ →「加入主畫面」。之後從主畫面開啟，資料才會固定保存在 App 裡。</div>`;
-  if(!ps.length){list.innerHTML=html+`<div class="empty">還沒有場所<br>按右下角「新增場所」上傳第一張平面圖</div>`;return;}
-  const allM=await getAll('markers');
+function showSetup(){
+  const hp=new URLSearchParams(location.hash.slice(1));
+  if(hp.get('code'))$('#setCode').value=hp.get('code');
+  $('#setTip').textContent=isIOS&&!standalone?'💡 建議先在 Safari 點「分享」→「加入主畫面」，再從主畫面開啟並加入。':'';
+  show('setup');
+}
+$('#setGo').onclick=async()=>{
+  const name=$('#setName').value.trim(),code=$('#setCode').value.trim().toUpperCase();
+  if(!name)return toast('請輸入你的名字');if(!code)return toast('請輸入團隊密碼');
+  cfg={name,code};toast('確認中…',0);
+  try{await api('ping');saveCfg();history.replaceState(null,'',location.pathname);toast(`歡迎，${name}`);start();}
+  catch(e){cfg=null;toast(e.message,3500);}
+};
+function logout(){cfg=null;try{localStorage.removeItem('sm_cfg');}catch(_){}showSetup();}
+
+/* ---------- 首頁 ---------- */
+function renderHome(){
+  const ps=[...S.projects].sort((a,b)=>b.updated-a.updated),list=$('#projList');
+  let html='';
+  if(isIOS&&!standalone)html+=`<div class="banner">📲 建議加入主畫面使用：點 Safari 的「分享」⬆︎ →「加入主畫面」。</div>`;
+  if(!ps.length){list.innerHTML=html+`<div class="empty">${lastSync?'還沒有場所<br>按右下角「新增場所」上傳第一張平面圖':'讀取中…'}</div>`;return;}
   for(const p of ps){
-    const ms=allM.filter(m=>m.projectId===p.id);const n={before:0,during:0,after:0,none:0};ms.forEach(m=>n[status(m)]++);
-    html+=`<div class="card" data-id="${p.id}"><img src="${p.thumb?objURL(p.thumb.data,p.thumb.type):''}" alt="">
+    const ms=S.markers.filter(m=>m.projectId===p.id),n={before:0,during:0,after:0,none:0};ms.forEach(m=>n[status(m)]++);
+    html+=`<div class="card" data-id="${p.id}"><img data-thumb="${esc(p.thumbId)}" alt="">
       <div style="flex:1;min-width:0"><div class="t">${esc(p.name)}</div><div class="s">${ms.length} 個標記 · 更新 ${fmt(p.updated)}</div>
       <div class="dots"><span><i class="dot" style="background:var(--before)"></i>${n.before}</span><span><i class="dot" style="background:var(--during)"></i>${n.during}</span><span><i class="dot" style="background:var(--after)"></i>${n.after}</span><span><i class="dot" style="background:var(--none)"></i>${n.none}</span></div></div></div>`;
   }
   list.innerHTML=html;
+  list.querySelectorAll('img[data-thumb]').forEach(im=>setImg(im,im.dataset.thumb));
   list.querySelectorAll('.card').forEach(c=>c.onclick=()=>openProject(c.dataset.id));
 }
 $('#homeMenuBtn').onclick=()=>menu([
-  ['匯出備份',exportAll],
-  ['匯入備份',()=>$('#importFile').click()],
-  ['使用說明',showHelp]
+  ['立即同步',()=>{toast('同步中…');refresh(true);}],
+  ['使用說明',()=>{$('#whoami').textContent=`目前身分：${cfg.name}`;openSheet('#helpSheet');}],
+  ['修改我的名字',()=>{const n=prompt('你的名字',cfg.name);if(n&&n.trim()){cfg.name=n.trim();saveCfg();toast('已更新');}}],
+  ['登出／更換團隊',()=>{if(confirm('登出後需要重新輸入團隊密碼，確定嗎？'))logout();}]
 ]);
-async function showHelp(){openSheet('#helpSheet');
-  try{const e=await navigator.storage.estimate();$('#usage').textContent=`目前已使用約 ${(e.usage/1048576).toFixed(1)} MB`;}catch(_){}}
 
 /* ---------- 新增場所 ---------- */
 let pendingPlan=null;
@@ -281,48 +375,47 @@ $('#pickPlanBtn').onclick=()=>$('#planFile').click();
 $('#planFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;pendingPlan=f;
   const pv=$('#planPreview');if(pv.src)URL.revokeObjectURL(pv.src);pv.src=URL.createObjectURL(f);pv.style.display='block';$('#pickPlanBtn').textContent='重新選擇';
   if(!$('#projName').value)$('#projName').value=f.name.replace(/\.[^.]+$/,'');};
+let creating=false;
 $('#createProjBtn').onclick=async()=>{
   const name=$('#projName').value.trim();
-  if(!name)return toast('請輸入場所名稱');if(!pendingPlan)return toast('請選擇平面圖');
-  toast('處理平面圖中…',0);
+  if(!name)return toast('請輸入場所名稱');if(!pendingPlan)return toast('請選擇平面圖');if(creating)return;
+  creating=true;toast('上傳平面圖中…',0);
   try{
-    const plan=await compress(pendingPlan,3600,.88),thumb=await compress(pendingPlan,320,.75);
-    const id=uid(),now=Date.now();
-    await put('plans',{id,...plan});
-    await put('projects',{id,name,thumb:{data:thumb.data,type:thumb.type},created:now,updated:now});
-    toast('已建立');closeSheet();openProject(id);
-  }catch(err){toast(err.message||'建立失敗');}
+    const plan=await compress(pendingPlan,3000,.85),th=await compress(pendingPlan,320,.75);
+    const p=await api('createProject',{name,plan:ab2b64(plan.data),thumb:ab2b64(th.data),w:plan.w,h:plan.h},true);
+    norm({projects:[p],markers:[],photos:[]});remember(p.planId,plan.data);remember(p.thumbId,th.data);
+    S.projects.push(p);changed();toast('已建立');closeSheet();openProject(p.id);
+  }catch(err){toast(err.message||'建立失敗',3500);}
+  finally{creating=false;}
 };
 
 /* ---------- 平面圖 ---------- */
-const cur={project:null,markers:[],sel:null,stage:'before',mode:null,w:1,h:1,photos:[]};
+const cur={project:null,sel:null,stage:'before',mode:null,w:1,h:1};
 const v={s:1,tx:0,ty:0,min:.05,max:8,fit:1};
 const vp=$('#viewport'),stage=$('#stage');
-async function openProject(id){
-  const p=await get('projects',id),plan=await get('plans',id);
-  if(!p||!plan)return toast('找不到這個場所');
-  cur.project=p;cur.markers=(await byIdx('markers','projectId',id)).sort((a,b)=>a.n-b.n);cur.sel=null;
-  setPlanImage(plan);
-  $('#planTitle').textContent=p.name;show('plan');setMode(null);renderMarkers();
-  requestAnimationFrame(fit);
+function openProject(id){
+  const p=S.projects.find(x=>x.id===id);if(!p)return;
+  cur.project=p;cur.sel=null;setPlanImage(p);$('#planTitle').textContent=p.name;
+  show('plan');setMode(null);renderMarkers();requestAnimationFrame(fit);syncLabel();
 }
-let planURL=null;
-function setPlanImage(plan){
-  if(planURL)URL.revokeObjectURL(planURL);planURL=URL.createObjectURL(new Blob([plan.data],{type:plan.type}));
-  const img=$('#planImg');img.src=planURL;img.width=plan.w;img.height=plan.h;
-  stage.style.width=plan.w+'px';stage.style.height=plan.h+'px';cur.w=plan.w;cur.h=plan.h;
+function setPlanImage(p){
+  const img=$('#planImg');img.removeAttribute('src');img.width=p.w;img.height=p.h;
+  stage.style.width=p.w+'px';stage.style.height=p.h+'px';cur.w=p.w;cur.h=p.h;
+  img.style.background='#fff';setImg(img,p.planId);
+  if(!memURL.has(p.planId))toast('下載平面圖中…');
 }
-$('#backBtn').onclick=()=>{setMode(null);show('home');renderHome();};
+$('#backBtn').onclick=()=>{setMode(null);closeSheet(true);show('home');renderHome();};
 function setView(){stage.style.transform=`translate(${v.tx}px,${v.ty}px) scale(${v.s})`;stage.style.setProperty('--inv',1/v.s);}
 function fit(){const r=vp.getBoundingClientRect();if(!r.width)return;
   const s=Math.min(r.width/cur.w,r.height/cur.h)*.95;v.fit=s;v.min=s*.5;v.max=Math.max(s*14,3);v.s=s;
   v.tx=(r.width-cur.w*s)/2;v.ty=(r.height-cur.h*s)/2;setView();}
 $('#fitBtn').onclick=fit;
-addEventListener('resize',()=>{if($('#plan').classList.contains('active'))fit();});
+addEventListener('resize',()=>{if(active('plan'))fit();});
 const clampS=s=>Math.min(v.max,Math.max(v.min,s));
 function renderMarkers(){
   stage.querySelectorAll('.marker').forEach(m=>m.remove());
-  for(const m of cur.markers){
+  const ms=S.markers.filter(m=>m.projectId===cur.project.id);
+  for(const m of ms){
     const el=document.createElement('div');el.className='marker'+(cur.sel&&cur.sel.id===m.id?' sel':'');el.dataset.id=m.id;
     el.style.left=(m.x*cur.w)+'px';el.style.top=(m.y*cur.h)+'px';el.style.color=COLORS[status(m)];
     el.innerHTML=`<svg viewBox="0 0 34 44"><path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.7 1.5 28 17 42.5 17 42.5S32.5 28 32.5 16.7C32.5 8.3 25.6 1.5 17 1.5z" fill="currentColor" stroke="#fff" stroke-width="2.5"/></svg><span>${m.n}</span>`;
@@ -334,7 +427,6 @@ function setMode(mode){cur.mode=mode;$('#addBtn').classList.toggle('on',mode==='
   h.textContent=mode==='add'?'點平面圖上的位置新增標記':mode==='move'?`點新位置，移動標記 #${cur.sel?cur.sel.n:''}`:'';}
 $('#addBtn').onclick=()=>setMode(cur.mode==='add'?null:'add');
 
-/* 手勢：單指拖曳、兩指縮放、點擊 */
 const pts=new Map();let g=null;
 vp.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{vp.setPointerCapture(e.pointerId);}catch(_){}startGesture(e.target);});
 function startGesture(target){
@@ -369,141 +461,130 @@ function onTap(cx,cy,target){
   if(cur.mode==='add'&&inside)return addMarker(x,y);
   if(cur.mode==='add')toast('請點在平面圖範圍內');
 }
-async function touchProject(){cur.project.updated=Date.now();await put('projects',cur.project);}
 async function addMarker(x,y){
-  const n=cur.markers.reduce((m,k)=>Math.max(m,k.n),0)+1;
-  const m={id:uid(),projectId:cur.project.id,n,x,y,label:'',note:'',counts:{before:0,during:0,after:0},created:Date.now()};
-  await put('markers',m);cur.markers.push(m);await touchProject();renderMarkers();
-  toast(`已新增標記 #${n}，點它可加照片`);
+  const ghost=document.createElement('div');ghost.className='marker';ghost.style.cssText=`left:${x*cur.w}px;top:${y*cur.h}px;color:var(--none);opacity:.5`;
+  ghost.innerHTML=`<svg viewBox="0 0 34 44"><path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.7 1.5 28 17 42.5 17 42.5S32.5 28 32.5 16.7C32.5 8.3 25.6 1.5 17 1.5z" fill="currentColor" stroke="#fff" stroke-width="2.5"/></svg><span>…</span>`;
+  stage.appendChild(ghost);
+  try{const m=await api('addMarker',{projectId:cur.project.id,x,y},true);norm({projects:[],markers:[m],photos:[]});
+    S.markers.push(m);bump();changed();toast(`已新增標記 #${m.n}，點它可加照片`);}
+  catch(e){toast(e.message,3000);}
+  finally{ghost.remove();}
 }
-async function moveMarker(x,y){const m=cur.sel;m.x=x;m.y=y;await put('markers',m);await touchProject();setMode(null);renderMarkers();toast(`#${m.n} 已移動`);openMarker(m.id);}
+function bump(){const p=S.projects.find(x=>x.id===cur.project.id);if(p)p.updated=Date.now();}
+async function moveMarker(x,y){const m=cur.sel;setMode(null);
+  try{await api('updateMarker',{id:m.id,x,y},true);m.x=x;m.y=y;changed();toast(`#${m.n} 已移動`);openMarker(m.id);}catch(e){toast(e.message,3000);}}
 function deselect(){cur.sel=null;stage.querySelectorAll('.marker.sel').forEach(e=>e.classList.remove('sel'));}
 
 /* ---------- 標記內容 ---------- */
-async function openMarker(id){
-  const m=cur.markers.find(k=>k.id===id);if(!m)return;cur.sel=m;
+function openMarker(id){
+  const m=S.markers.find(k=>k.id===id);if(!m)return;cur.sel=m;
   stage.querySelectorAll('.marker').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
   $('#mkTitle').value=m.label||'';$('#mkTitle').placeholder=`#${m.n} 標記名稱（例如：廁所漏水處）`;$('#mkNote').value=m.note||'';
-  await renderSheet();openSheet('#mkSheet');
+  renderSheet();openSheet('#mkSheet');
 }
-async function renderSheet(){
-  freeURLs();const m=cur.sel;if(!m)return;
-  cur.photos=(await byIdx('photos','markerId',m.id)).sort((a,b)=>a.taken-b.taken);
-  const by=st=>cur.photos.filter(p=>p.stage===st);
+let uploading=[];
+function renderSheet(){
+  const m=cur.sel;if(!m)return;
+  if(document.activeElement!==$('#mkTitle'))$('#mkTitle').value=m.label||'';
+  if(document.activeElement!==$('#mkNote'))$('#mkNote').value=m.note||'';
+  const all=photosOf(m.id),by=st=>all.filter(p=>p.stage===st);
   $('#cmp').innerHTML=STAGES.map(([k,l])=>{const ps=by(k),last=ps[ps.length-1];
-    return `<div data-st="${k}">${last?`<img src="${objURL(last.thumb,last.thumbType)}" alt="">`:'<i>尚無</i>'}<b style="background:${COLORS[k]}">${l}</b></div>`;}).join('');
+    return `<div data-st="${k}">${last?`<img data-fid="${esc(last.thumbId)}" alt="">`:'<i>尚無</i>'}<b style="background:${COLORS[k]}">${l}</b></div>`;}).join('');
   $('#cmp').querySelectorAll('div').forEach(d=>d.onclick=()=>{cur.stage=d.dataset.st;renderSheet();});
   $('#seg').innerHTML=STAGES.map(([k,l])=>`<button data-st="${k}" class="${cur.stage===k?'on':''}">${l}（${by(k).length}）</button>`).join('');
   $('#seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur.stage=b.dataset.st;renderSheet();});
-  const list=by(cur.stage);
-  $('#grid').innerHTML=list.map((p,i)=>`<img data-i="${i}" src="${objURL(p.thumb,p.thumbType)}" alt="">`).join('')+
+  const list=by(cur.stage),up=uploading.filter(u=>u.markerId===m.id&&u.stage===cur.stage).length;
+  $('#grid').innerHTML=list.map((p,i)=>`<img data-i="${i}" data-fid="${esc(p.thumbId)}" alt="">`).join('')+
+    Array.from({length:up},()=>'<div class="add loading">上傳中…</div>').join('')+
     `<button class="add" id="addPhotoBtn"><big>＋</big>拍照／選照片</button>`;
+  document.querySelectorAll('#cmp img,#grid img').forEach(im=>setImg(im,im.dataset.fid));
   $('#grid').querySelectorAll('img').forEach(im=>im.onclick=()=>openViewer(list,+im.dataset.i));
   $('#addPhotoBtn').onclick=()=>$('#photoFile').click();
 }
-$('#mkTitle').onchange=async e=>{cur.sel.label=e.target.value.trim();await put('markers',cur.sel);touchProject();};
-$('#mkNote').onchange=async e=>{cur.sel.note=e.target.value;await put('markers',cur.sel);touchProject();};
+async function saveField(k,val){const m=cur.sel;if(!m||m[k]===val)return;
+  try{await api('updateMarker',{id:m.id,[k]:val},true);m[k]=val;changed();}catch(e){toast('儲存失敗：'+e.message,3000);}}
+$('#mkTitle').onchange=e=>saveField('label',e.target.value.trim());
+$('#mkNote').onchange=e=>saveField('note',e.target.value);
 $('#photoFile').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';if(!files.length||!cur.sel)return;
-  const m=cur.sel,stg=cur.stage;let ok=0;
-  for(let i=0;i<files.length;i++){
-    toast(`照片處理中 ${i+1}/${files.length}…`,0);
-    try{const f=files[i],full=await compress(f,2000,.82),th=await compress(f,420,.72);
-      await put('photos',{id:uid(),markerId:m.id,projectId:m.projectId,stage:stg,data:full.data,type:full.type,thumb:th.data,thumbType:th.type,taken:f.lastModified||Date.now(),created:Date.now()});
-      ok++;}catch(err){console.error(err);}
+  const m=cur.sel,stg=cur.stage,jobs=files.map(f=>({markerId:m.id,stage:stg,f}));
+  uploading.push(...jobs);renderSheet();let ok=0,err='';
+  for(const j of jobs){
+    try{const full=await compress(j.f,1800,.8),th=await compress(j.f,400,.72);
+      const p=await api('addPhoto',{markerId:m.id,stage:stg,data:ab2b64(full.data),thumb:ab2b64(th.data),taken:j.f.lastModified||Date.now()},true);
+      norm({projects:[],markers:[],photos:[p]});remember(p.fileId,full.data);remember(p.thumbId,th.data);S.photos.push(p);ok++;}
+    catch(x){err=x.message;}
+    uploading=uploading.filter(u=>u!==j);bump();changed();
   }
-  m.counts=m.counts||{before:0,during:0,after:0};m.counts[stg]+=ok;await put('markers',m);await touchProject();
-  toast(ok===files.length?`已加入 ${ok} 張照片`:`加入 ${ok} 張，${files.length-ok} 張無法讀取`);
-  renderMarkers();if(cur.sel===m)renderSheet();
+  toast(err?`上傳 ${ok}/${files.length} 張，失敗原因：${err}`:`已上傳 ${ok} 張照片`,err?4000:1800);
 };
 $('#mkMenuBtn').onclick=()=>menu([
   ['移動標記位置',()=>{setMode('move');toast('點平面圖上的新位置');}],
   ['刪除此標記',deleteMarker,'danger']
 ]);
 async function deleteMarker(){
-  const m=cur.sel;if(!m)return;
-  const n=cur.photos.length;if(!confirm(`刪除標記 #${m.n}${n?`及其中 ${n} 張照片`:''}？此動作無法復原。`))return openSheet('#mkSheet');
-  for(const p of await byIdx('photos','markerId',m.id))await del('photos',p.id);
-  await del('markers',m.id);cur.markers=cur.markers.filter(k=>k.id!==m.id);cur.sel=null;await touchProject();
-  renderMarkers();toast('已刪除');
+  const m=cur.sel;if(!m)return;const n=photosOf(m.id).length;
+  if(!confirm(`刪除標記 #${m.n}${n?`及其中 ${n} 張照片`:''}？所有人都會看不到。`))return openSheet('#mkSheet');
+  toast('刪除中…',0);
+  try{await api('deleteMarker',{id:m.id},true);S.photos=S.photos.filter(p=>p.markerId!==m.id);S.markers=S.markers.filter(k=>k.id!==m.id);
+    cur.sel=null;changed();toast('已刪除');}catch(e){toast(e.message,3000);}
 }
 
 /* ---------- 標記清單 ---------- */
 $('#listBtn').onclick=()=>{
-  const ml=$('#mlist');
-  if(!cur.markers.length){ml.innerHTML='<div class="empty" style="padding:30px">還沒有標記</div>';}
-  else{ml.innerHTML=cur.markers.map(m=>{const c=m.counts||{};return `<button data-id="${m.id}"><span class="num" style="background:${COLORS[status(m)]}">${m.n}</span><span>${esc(m.label||'未命名')}</span><span class="c">前${c.before||0}・中${c.during||0}・後${c.after||0}</span></button>`;}).join('');
-    ml.querySelectorAll('button').forEach(b=>b.onclick=()=>{const m=cur.markers.find(k=>k.id===b.dataset.id);centerOn(m);openMarker(m.id);});}
+  const ml=$('#mlist'),ms=S.markers.filter(m=>m.projectId===cur.project.id).sort((a,b)=>a.n-b.n);
+  if(!ms.length)ml.innerHTML='<div class="empty" style="padding:30px">還沒有標記</div>';
+  else{ml.innerHTML=ms.map(m=>{const c=counts(m);return `<button data-id="${m.id}"><span class="num" style="background:${COLORS[status(m)]}">${m.n}</span><span>${esc(m.label||'未命名')}</span><span class="c">前${c.before}・中${c.during}・後${c.after}</span></button>`;}).join('');
+    ml.querySelectorAll('button').forEach(b=>b.onclick=()=>{const m=S.markers.find(k=>k.id===b.dataset.id);centerOn(m);openMarker(m.id);});}
   openSheet('#listSheet');
 };
 function centerOn(m){const r=vp.getBoundingClientRect();v.s=Math.max(v.s,v.fit*2);v.tx=r.width/2-m.x*cur.w*v.s;v.ty=r.height*.3-m.y*cur.h*v.s;setView();}
 
 /* ---------- 場所選單 ---------- */
 $('#planMenuBtn').onclick=()=>menu([
-  ['重新命名',async()=>{const n=prompt('場所名稱',cur.project.name);if(n&&n.trim()){cur.project.name=n.trim();$('#planTitle').textContent=cur.project.name;await touchProject();}}],
+  ['立即同步',()=>{toast('同步中…');refresh(true);}],
+  ['重新命名',async()=>{const n=prompt('場所名稱',cur.project.name);if(!n||!n.trim())return;
+    try{const p=await api('renameProject',{id:cur.project.id,name:n.trim()},true);Object.assign(cur.project,{name:p.name,updated:+p.updated});changed();}catch(e){toast(e.message,3000);}}],
   ['更換平面圖（標記位置保留）',()=>$('#replacePlanFile').click()],
   ['刪除此場所',deleteProject,'danger']
 ]);
-$('#replacePlanFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('處理平面圖中…',0);
-  try{const plan=await compress(f,3600,.88),th=await compress(f,320,.75);const id=cur.project.id;
-    await put('plans',{id,...plan});cur.project.thumb={data:th.data,type:th.type};await touchProject();
-    setPlanImage({id,...plan});renderMarkers();fit();toast('已更換平面圖');}catch(err){toast(err.message||'更換失敗');}};
+$('#replacePlanFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('上傳平面圖中…',0);
+  try{const plan=await compress(f,3000,.85),th=await compress(f,320,.75);
+    const p=await api('replacePlan',{id:cur.project.id,plan:ab2b64(plan.data),thumb:ab2b64(th.data),w:plan.w,h:plan.h},true);
+    remember(p.planId,plan.data);remember(p.thumbId,th.data);norm({projects:[p],markers:[],photos:[]});
+    Object.assign(cur.project,p);setPlanImage(cur.project);changed();fit();toast('已更換平面圖');}catch(err){toast(err.message||'更換失敗',3500);}};
 async function deleteProject(){
-  const p=cur.project;if(!confirm(`刪除「${p.name}」以及所有標記和照片？此動作無法復原。`))return;
-  for(const m of cur.markers){for(const ph of await byIdx('photos','markerId',m.id))await del('photos',ph.id);await del('markers',m.id);}
-  await del('plans',p.id);await del('projects',p.id);show('home');renderHome();toast('已刪除');
+  const p=cur.project;if(!confirm(`刪除「${p.name}」以及所有標記和照片？所有人都會看不到。`))return;
+  toast('刪除中…',0);
+  try{await api('deleteProject',{id:p.id},true);S.photos=S.photos.filter(x=>x.projectId!==p.id);S.markers=S.markers.filter(x=>x.projectId!==p.id);
+    S.projects=S.projects.filter(x=>x.id!==p.id);show('home');changed();toast('已刪除');}catch(e){toast(e.message,3000);}
 }
 
 /* ---------- 照片檢視 ---------- */
-let vw={list:[],i:0,url:null};
+let vw={list:[],i:0};
 function openViewer(list,i){vw.list=list;vw.i=i;$('#viewer').classList.add('open');showPhoto();}
 function showPhoto(){const p=vw.list[vw.i];if(!p)return closeViewer();
-  if(vw.url)URL.revokeObjectURL(vw.url);vw.url=URL.createObjectURL(new Blob([p.data],{type:p.type}));$('#vimg').src=vw.url;
-  const st=STAGES.find(s=>s[0]===p.stage)[1];$('#vInfo').innerHTML=`#${cur.sel.n} ${st}・${vw.i+1}/${vw.list.length}<br>${fmt(p.taken)}`;}
-function closeViewer(){$('#viewer').classList.remove('open');if(vw.url){URL.revokeObjectURL(vw.url);vw.url=null;}}
+  const im=$('#vimg');im.removeAttribute('src');setImg(im,p.thumbId);imgURL(p.fileId).then(u=>{if(vw.list[vw.i]===p&&u){im.dataset.fid=p.fileId;im.src=u;}});
+  const st=STAGES.find(s=>s[0]===p.stage)[1];
+  $('#vInfo').innerHTML=`#${cur.sel.n} ${st}・${vw.i+1}/${vw.list.length}<br>${fmt(p.taken)}${p.by?`・${esc(p.by)}`:''}`;}
+function closeViewer(){$('#viewer').classList.remove('open');}
 $('#vClose').onclick=closeViewer;
 $('#vPrev').onclick=()=>{if(vw.i>0){vw.i--;showPhoto();}};
 $('#vNext').onclick=()=>{if(vw.i<vw.list.length-1){vw.i++;showPhoto();}};
 let sx0=null;$('#vimgBox').addEventListener('touchstart',e=>sx0=e.touches[0].clientX,{passive:true});
 $('#vimgBox').addEventListener('touchend',e=>{if(sx0==null)return;const dx=e.changedTouches[0].clientX-sx0;sx0=null;if(dx>50)$('#vPrev').click();else if(dx<-50)$('#vNext').click();});
-$('#vDel').onclick=async()=>{const p=vw.list[vw.i];if(!confirm('刪除這張照片？'))return;
-  await del('photos',p.id);const m=cur.sel;m.counts[p.stage]=Math.max(0,(m.counts[p.stage]||0)-1);await put('markers',m);await touchProject();
-  vw.list.splice(vw.i,1);if(vw.i>=vw.list.length)vw.i=vw.list.length-1;
-  if(vw.list.length)showPhoto();else closeViewer();renderMarkers();renderSheet();};
-
-/* ---------- 備份 ---------- */
-function ab2b64(buf){const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
-function b642ab(s){const bin=atob(s),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b.buffer;}
-async function exportAll(){
-  toast('準備備份檔…',0);
-  try{
-    const data={app:'floorplan-marker',version:1,exported:Date.now()};
-    for(const s of ['projects','plans','markers','photos'])data[s]=await getAll(s);
-    const json=JSON.stringify(data,(k,val)=>val instanceof ArrayBuffer?{__b64:ab2b64(val)}:val);
-    const d=new Date(),name=`施工標記備份_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
-    const file=new File([json],name,{type:'application/json'});
-    toast(`備份檔 ${(file.size/1048576).toFixed(1)} MB`);
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return;}catch(err){if(err.name==='AbortError')return;}}
-    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  }catch(err){toast('匯出失敗：'+err.message,4000);}
-}
-$('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  toast('讀取備份中…',0);
-  try{
-    const data=JSON.parse(await f.text(),(k,val)=>val&&typeof val==='object'&&typeof val.__b64==='string'?b642ab(val.__b64):val);
-    if(data.app!=='floorplan-marker')throw new Error('不是本 App 的備份檔');
-    if(!confirm(`匯入 ${data.projects.length} 個場所、${data.photos.length} 張照片？相同的資料會被覆蓋，其他資料保留。`))return toast('已取消');
-    for(const s of ['projects','plans','markers','photos'])for(const r of data[s]||[])await put(s,r);
-    toast('匯入完成');renderHome();
-  }catch(err){toast('匯入失敗：'+err.message,4000);}
-};
+$('#vDel').onclick=async()=>{const p=vw.list[vw.i];if(!confirm('刪除這張照片？所有人都會看不到。'))return;
+  try{await api('deletePhoto',{id:p.id},true);S.photos=S.photos.filter(x=>x.id!==p.id);
+    vw.list.splice(vw.i,1);if(vw.i>=vw.list.length)vw.i=vw.list.length-1;
+    if(vw.list.length)showPhoto();else closeViewer();changed();toast('已刪除');}catch(e){toast(e.message,3000);}};
 
 /* ---------- 啟動 ---------- */
+function start(){show('home');renderHome();syncLabel();refresh(true);}
 (async()=>{
-  try{await openDB();}catch(err){$('#projList').innerHTML='<div class="empty">無法開啟資料庫。若在私密瀏覽模式，請改用一般模式。</div>';return;}
+  await openIDB();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(_){}
-  renderHome();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(cfg&&cfg.code)start();else showSetup();
 })();
 </script>
 </body>
