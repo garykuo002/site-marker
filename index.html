@@ -95,6 +95,15 @@ textarea.field{min-height:60px;resize:vertical}
 .code{letter-spacing:4px;text-transform:uppercase;font-weight:600}
 .by{font-size:12px;color:var(--muted)}
 .loading{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+#stampDialog{width:min(94vw,560px);max-height:90dvh;overflow:auto;border:0;border-radius:16px;padding:14px;color:inherit}
+#stampDialog::backdrop{background:#0009}
+#stampDialog h2{font-size:18px;margin:0 0 8px}
+#stampPreview{display:block;width:auto;max-width:100%;max-height:36dvh;margin:auto;background:#eee}
+#stampDialog>label{display:block;margin-top:8px}
+#stampStatus{font-size:13px;margin:6px 0;min-height:1em}
+.stampOptions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.stampOptions button,#stampLocate{padding:6px 9px;font-size:13px}
+.stampActions{position:sticky;bottom:-14px;margin-bottom:-8px;background:#fff;padding:8px 0}
 </style>
 </head>
 <body>
@@ -199,6 +208,36 @@ textarea.field{min-height:60px;resize:vertical}
 
 <input type="file" id="planFile" accept="image/*" hidden>
 <input type="file" id="replacePlanFile" accept="image/*" hidden>
+<dialog id="stampDialog" aria-labelledby="stampTitle">
+  <h2 id="stampTitle">照片浮水印</h2>
+  <canvas id="stampPreview" aria-label="浮水印預覽"></canvas>
+  <p id="stampStatus" role="status"></p>
+  <div class="stampOptions">
+    <label><input type="checkbox" id="stampTime" checked> 時間</label>
+    <label><input type="checkbox" id="stampAddressOn" checked> 地址</label>
+    <label><input type="checkbox" id="stampNoteOn" checked> 備註</label>
+    <label><input type="checkbox" id="stampLogoOn" checked> Logo</label>
+    <label><input type="checkbox" id="stampMapOn"> 地圖</label>
+  </div>
+  <label for="stampAddress">地址</label>
+  <input class="field" id="stampAddress" maxlength="120">
+  <button type="button" id="stampLocate">依位置查地址</button>
+  <label for="stampNote">備註</label>
+  <input class="field" id="stampNote" maxlength="80" placeholder="例如：防火填塞">
+  <div id="stampPresets" class="stampOptions"></div>
+  <div class="stampOptions">
+    <button type="button" id="stampSaveNote">儲存常用備註</button>
+    <button type="button" id="stampImportLogo">匯入 Logo／PNG</button>
+    <button type="button" id="stampRemoveLogo">移除 Logo</button>
+  </div>
+  <input type="file" id="stampLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
+  <div class="stampOptions stampActions">
+    <button type="button" id="stampCancel">取消剩餘照片</button>
+    <button type="button" id="stampPlain">不加浮水印</button>
+    <button type="button" class="primary" id="stampSubmit">確認上傳</button>
+  </div>
+</dialog>
+<input type="file" id="cameraFile" accept="image/*" capture="environment" hidden>
 <input type="file" id="photoFile" accept="image/*" multiple hidden>
 
 <script>
@@ -285,7 +324,7 @@ setInterval(()=>{if(!document.hidden)refresh();},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 addEventListener('online',()=>refresh());
 
-const photosOf=mid=>S.photos.filter(p=>p.markerId===mid).sort((a,b)=>a.taken-b.taken);
+const photosOf=mid=>S.photos.filter(p=>p.markerId===mid).sort((a,b)=>(a.taken||a.created)-(b.taken||b.created));
 function counts(m){const c={before:0,during:0,after:0};S.photos.forEach(p=>{if(p.markerId===m.id&&c[p.stage]!==undefined)c[p.stage]++;});return c;}
 function status(m){const c=counts(m);return c.after?'after':c.during?'during':c.before?'before':'none';}
 
@@ -499,25 +538,15 @@ function renderSheet(){
     `<button class="add" id="addPhotoBtn"><big>＋</big>拍照／選照片</button>`;
   document.querySelectorAll('#cmp img,#grid img').forEach(im=>setImg(im,im.dataset.fid));
   $('#grid').querySelectorAll('img').forEach(im=>im.onclick=()=>openViewer(list,+im.dataset.i));
-  $('#addPhotoBtn').onclick=()=>$('#photoFile').click();
+  $('#addPhotoBtn').onclick=()=>menu([
+    ['拍照',()=>{openSheet('#mkSheet');$('#cameraFile').click();}],
+    ['從相簿匯入',()=>{openSheet('#mkSheet');$('#photoFile').click();}]
+  ]);
 }
 async function saveField(k,val){const m=cur.sel;if(!m||m[k]===val)return;
   try{await api('updateMarker',{id:m.id,[k]:val},true);m[k]=val;changed();}catch(e){toast('儲存失敗：'+e.message,3000);}}
 $('#mkTitle').onchange=e=>saveField('label',e.target.value.trim());
 $('#mkNote').onchange=e=>saveField('note',e.target.value);
-$('#photoFile').onchange=async e=>{
-  const files=[...e.target.files];e.target.value='';if(!files.length||!cur.sel)return;
-  const m=cur.sel,stg=cur.stage,jobs=files.map(f=>({markerId:m.id,stage:stg,f}));
-  uploading.push(...jobs);renderSheet();let ok=0,err='';
-  for(const j of jobs){
-    try{const full=await compress(j.f,1800,.8),th=await compress(j.f,400,.72);
-      const p=await api('addPhoto',{markerId:m.id,stage:stg,data:ab2b64(full.data),thumb:ab2b64(th.data),taken:j.f.lastModified||Date.now()},true);
-      norm({projects:[],markers:[],photos:[p]});remember(p.fileId,full.data);remember(p.thumbId,th.data);S.photos.push(p);ok++;}
-    catch(x){err=x.message;}
-    uploading=uploading.filter(u=>u!==j);bump();changed();
-  }
-  toast(err?`上傳 ${ok}/${files.length} 張，失敗原因：${err}`:`已上傳 ${ok} 張照片`,err?4000:1800);
-};
 $('#mkMenuBtn').onclick=()=>menu([
   ['移動標記位置',()=>{setMode('move');toast('點平面圖上的新位置');}],
   ['刪除此標記',deleteMarker,'danger']
@@ -566,7 +595,7 @@ function openViewer(list,i){vw.list=list;vw.i=i;$('#viewer').classList.add('open
 function showPhoto(){const p=vw.list[vw.i];if(!p)return closeViewer();
   const im=$('#vimg');im.removeAttribute('src');setImg(im,p.thumbId);imgURL(p.fileId).then(u=>{if(vw.list[vw.i]===p&&u){im.dataset.fid=p.fileId;im.src=u;}});
   const st=STAGES.find(s=>s[0]===p.stage)[1];
-  $('#vInfo').innerHTML=`#${cur.sel.n} ${st}・${vw.i+1}/${vw.list.length}<br>${fmt(p.taken)}${p.by?`・${esc(p.by)}`:''}`;}
+  $('#vInfo').innerHTML=`#${cur.sel.n} ${st}・${vw.i+1}/${vw.list.length}<br>${p.taken?fmt(p.taken):'拍攝時間未記錄'}${p.by?`・${esc(p.by)}`:''}`;}
 function closeViewer(){$('#viewer').classList.remove('open');}
 $('#vClose').onclick=closeViewer;
 $('#vPrev').onclick=()=>{if(vw.i>0){vw.i--;showPhoto();}};
@@ -587,5 +616,6 @@ function start(){show('home');renderHome();syncLabel();refresh(true);}
   if(cfg&&cfg.code)start();else showSetup();
 })();
 </script>
+<script src="watermark.js"></script>
 </body>
 </html>
