@@ -191,13 +191,26 @@
   }
 
   function phonePosition() {
+    const location = navigator.geolocation;
+    if (!location || !window.isSecureContext) {
+      return Promise.reject(new Error('請用 Safari 開啟正式網站以取得定位，或手動輸入地址。'));
+    }
     return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error('這個裝置無法取得定位'));
-      navigator.geolocation.getCurrentPosition(({ coords }) => resolve({
-        lat: coords.latitude, lon: coords.longitude
-      }), () => reject(new Error('無法取得定位，可手動輸入地址')), {
-        enableHighAccuracy: true, timeout: 10000, maximumAge: 0
-      });
+      const accept = ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude });
+      const fail = error => {
+        const messages = {
+          1: '定位權限未開放。請在 iPhone「設定 → 隱私權與安全性 → 定位服務」開啟定位，並允許 Safari 網站使用位置。',
+          2: '手機目前無法判斷位置。請確認定位服務已開啟，或手動輸入地址。',
+          3: '定位逾時。請到收訊較好的地方再試，或手動輸入地址。'
+        };
+        reject(new Error(messages[error.code] || messages[2]));
+      };
+      location.getCurrentPosition(accept, error => {
+        if (error.code === 1) return fail(error);
+        location.getCurrentPosition(accept, fail, {
+          enableHighAccuracy: false, timeout: 8000, maximumAge: 30000
+        });
+      }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
     });
   }
 
