@@ -93,6 +93,15 @@
   }
 
   function photoTime(meta, capturedAt) {
+    function format(taken, year, month, day, weekday, hour, minute) {
+      const twoDigits = value => String(value).padStart(2, '0');
+      return {
+        taken,
+        clock: `${twoDigits(hour)}:${twoDigits(minute)}`,
+        date: `${Number(year)}年${Number(month)}月${Number(day)}日`,
+        weekday: `星期${'日一二三四五六'[weekday]}`
+      };
+    }
     const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(meta.original || '');
     if (match) {
       const [, y, m, d, hh, mm, ss] = match;
@@ -100,20 +109,15 @@
       if (Number.isFinite(+civil) && civil.toISOString().slice(0, 19) === `${y}-${m}-${d}T${hh}:${mm}:${ss}`) {
         const zone = /^[+-]\d{2}:\d{2}$/.test(meta.offset) ? meta.offset : '';
         const taken = Date.parse(`${y}-${m}-${d}T${hh}:${mm}:${ss}${zone}`);
-        if (Number.isFinite(taken)) return { taken, label: `${y}/${m}/${d}（${'日一二三四五六'[civil.getUTCDay()]}） ${hh}:${mm}:${ss}` };
+        if (Number.isFinite(taken)) return format(taken, y, m, d, civil.getUTCDay(), hh, mm);
       }
     }
     if (capturedAt) {
       const time = new Date(capturedAt);
-      return {
-        taken: capturedAt,
-        label: new Intl.DateTimeFormat('zh-TW', {
-          year:'numeric', month:'2-digit', day:'2-digit', weekday:'short',
-          hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'
-        }).format(time)
-      };
+      return format(capturedAt, time.getFullYear(), time.getMonth() + 1, time.getDate(),
+        time.getDay(), time.getHours(), time.getMinutes());
     }
-    return { taken: null, label: '' };
+    return { taken: null, clock: '' };
   }
 
   function compose(c, item, plain) {
@@ -125,37 +129,70 @@
     if (plain) return;
     const unit = Math.min(w,h);
     const pad = unit * .025;
-    const font = unit * .039;
-    const step = font * 1.32;
-    const maxText = w - pad * 4;
-    const lines = [];
-    ctx.font = `600 ${font}px system-ui, sans-serif`;
-    function wrap(text) {
+    const font = unit * .032;
+    const step = font * 1.36;
+    const width = w - pad * 2;
+    ctx.font = `500 ${font}px system-ui, sans-serif`;
+    ctx.textBaseline = 'top';
+    function wrap(text, limit) {
+      const lines = [];
       let line = '';
       for (const ch of text) {
-        if (line && ctx.measureText(line + ch).width > maxText) {
+        if (ch === '\n' || (line && ctx.measureText(line + ch).width > limit)) {
           lines.push(line);
           line = '';
         }
+        if (ch === '\n') continue;
         line += ch;
       }
       if (line) lines.push(line);
+      return lines;
     }
-    if ($('#stampTime').checked && item.time.label) wrap(item.time.label);
-    if ($('#stampAddressOn').checked && $('#stampAddress').value.trim()) wrap($('#stampAddress').value.trim());
-    if ($('#stampNoteOn').checked) {
-      wrap(item.title);
-      if ($('#stampNote').value.trim()) wrap($('#stampNote').value.trim());
-    }
-    const visible = lines.slice(0, Math.max(1, Math.floor((h * .6 - pad * 3) / step)));
-    if (visible.length < lines.length) visible[visible.length - 1] = visible.at(-1).slice(0, -1) + '…';
-    if (visible.length) {
-      const box = visible.length * step + pad * 2;
-      ctx.fillStyle = '#111b';
-      ctx.fillRect(pad, h - pad - box, Math.min(w-pad*2, Math.max(...visible.map(line => ctx.measureText(line).width)) + pad * 2), box);
+    function drawLines(lines, x, y) {
       ctx.fillStyle = '#fff';
-      ctx.textBaseline = 'top';
-      visible.forEach((line, i) => ctx.fillText(line, pad*2, h - box + i*step, maxText));
+      ctx.shadowColor = '#000d';
+      ctx.shadowBlur = unit * .006;
+      lines.forEach((line, i) => ctx.fillText(line, x, y + i * step));
+      ctx.shadowBlur = 0;
+    }
+    let bottom = h - pad;
+    if ($('#stampNoteOn').checked) {
+      const note = $('#stampNote').value.trim();
+      const noteWidth = width - pad * 2;
+      const titleLines = wrap(item.title, noteWidth - ctx.measureText('…').width);
+      const lines = titleLines.slice(0, 2);
+      if (titleLines.length > 2) lines[1] += '…';
+      if (note) lines.push(...wrap(`備註：${note}`, noteWidth));
+      if (lines.length) {
+        const inset = pad * .65;
+        const boxHeight = lines.length * step + inset * 2;
+        const boxWidth = Math.max(...lines.map(line => ctx.measureText(line).width)) + inset * 2;
+        bottom -= boxHeight;
+        ctx.fillStyle = '#252535b8';
+        ctx.fillRect(pad, bottom, boxWidth, boxHeight);
+        drawLines(lines, pad + inset, bottom + inset);
+        bottom -= pad * .55;
+      }
+    }
+    if ($('#stampAddressOn').checked) {
+      const lines = wrap($('#stampAddress').value.trim(), width);
+      if (lines.length) {
+        bottom -= lines.length * step;
+        drawLines(lines, pad, bottom);
+        bottom -= pad * .55;
+      }
+    }
+    const { clock, date, weekday } = item.time;
+    if ($('#stampTime').checked && clock) {
+      const clockSize = unit * .107;
+      const top = bottom - clockSize;
+      ctx.font = `700 ${clockSize}px "Arial Narrow", system-ui, sans-serif`;
+      drawLines([clock], pad, top);
+      const divider = pad + ctx.measureText(clock).width + pad * .7;
+      ctx.fillStyle = '#eab861';
+      ctx.fillRect(divider, top + clockSize * .10, unit * .004, clockSize * .81);
+      ctx.font = `500 ${font}px system-ui, sans-serif`;
+      drawLines([date, weekday], divider + pad * .65, top + (clockSize - step - font) / 2);
     }
     if ($('#stampMapOn').checked && item.map) {
       const mapWidth = unit * .45;
@@ -265,9 +302,9 @@
     $('#stampAddress').value = '';
     $('#stampNote').value = '';
     $('#stampMapOn').checked = false;
-    $('#stampTime').disabled = !item.time.label;
+    $('#stampTime').disabled = !item.time.clock;
     $('#stampStatus').textContent = [
-      item.time.label ? '' : '照片沒有可讀的拍攝時間。',
+      item.time.clock ? '' : '照片沒有可讀的拍攝時間。',
       item.position || item.capturedAt ? '' : '照片沒有可讀的位置資料。'
     ].filter(Boolean).join(' ');
     setBusy(item, false);
