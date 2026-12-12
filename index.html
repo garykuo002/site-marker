@@ -83,6 +83,9 @@ textarea.field{min-height:60px;resize:vertical}
 #viewer .info{flex:1;font-size:13px;text-align:center}
 #menu .sheet{padding-top:14px}
 #menuBox button{display:block;width:100%;margin-bottom:8px;padding:14px;font-size:16px}
+.photo-source{position:relative;display:block;margin:6px 0 8px;padding:14px;border-radius:10px;text-align:center;background:#f1f3f5;overflow:hidden}
+.photo-source input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.photo-source:focus-within{outline:2px solid #2976d2}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:rgba(20,30,40,.88);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:60;display:none;max-width:86%;text-align:center}
 .preview{width:100%;max-height:200px;object-fit:contain;border-radius:10px;background:#eef1f5;display:none;margin-top:8px}
 .help{font-size:14px;line-height:1.8;color:#333}
@@ -178,6 +181,11 @@ textarea.field{min-height:60px;resize:vertical}
 <div class="sheet" id="listSheet"><div class="grab"></div><div class="mlist" id="mlist"></div></div>
 
 <div class="sheet" id="menuSheet"><div id="menuBox"></div><button style="width:100%;padding:14px" data-close>取消</button></div>
+<div class="sheet" id="photoSourceSheet" aria-label="選擇照片來源">
+  <label class="photo-source">拍照<input type="file" id="cameraFile" accept="image/*" capture="environment"></label>
+  <label class="photo-source">從相簿匯入<input type="file" id="photoFile" accept="image/*" multiple></label>
+  <button id="photoSourceCancel" style="width:100%;padding:14px">取消</button>
+</div>
 <div class="sheet" id="reportSheet" aria-labelledby="reportHeading">
   <h2 id="reportHeading">匯出施工照片 Word</h2>
   <label for="reportTitle">報告標題</label>
@@ -248,8 +256,6 @@ textarea.field{min-height:60px;resize:vertical}
     <button type="button" class="primary" id="stampSubmit">確認上傳</button>
   </div>
 </dialog>
-<input type="file" id="cameraFile" accept="image/*" capture="environment" hidden>
-<input type="file" id="photoFile" accept="image/*" multiple hidden>
 
 <script>
 'use strict';
@@ -358,7 +364,14 @@ const active=id=>$('#'+id).classList.contains('active');
 let openSheetEl=null;
 function openSheet(sel){closeSheet(true);openSheetEl=$(sel);openSheetEl.classList.add('open');$('#bd').classList.add('open');}
 function closeSheet(silent){if(openSheetEl){const was=openSheetEl;openSheetEl.classList.remove('open');openSheetEl=null;if(!silent&&was.id==='mkSheet')deselect();}$('#bd').classList.remove('open');}
-$('#bd').onclick=()=>closeSheet();
+function returnToMarker() {
+  if (cur.sel && cur.project) {
+    renderSheet();
+    openSheet('#mkSheet');
+  } else closeSheet();
+}
+$('#photoSourceCancel').onclick=returnToMarker;
+$('#bd').onclick=()=>openSheetEl?.id==='photoSourceSheet' ? returnToMarker() : closeSheet();
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeSheet());
 function menu(items){const box=$('#menuBox');box.innerHTML='';
   items.forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>{closeSheet(true);fn();};box.appendChild(b);});
@@ -549,10 +562,7 @@ function renderSheet(){
     `<button class="add" id="addPhotoBtn"><big>＋</big>拍照／選照片</button>`;
   document.querySelectorAll('#cmp img,#grid img').forEach(im=>setImg(im,im.dataset.fid));
   $('#grid').querySelectorAll('img').forEach(im=>im.onclick=()=>openViewer(list,+im.dataset.i));
-  $('#addPhotoBtn').onclick=()=>menu([
-    ['拍照',()=>{openSheet('#mkSheet');$('#cameraFile').click();}],
-    ['從相簿匯入',()=>{openSheet('#mkSheet');$('#photoFile').click();}]
-  ]);
+  $('#addPhotoBtn').onclick=()=>openSheet('#photoSourceSheet');
 }
 async function saveField(k,val){const m=cur.sel;if(!m||m[k]===val)return;
   try{await api('updateMarker',{id:m.id,[k]:val},true);m[k]=val;changed();}catch(e){toast('儲存失敗：'+e.message,3000);}}

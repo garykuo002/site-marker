@@ -374,6 +374,8 @@
   async function pick(event, camera) {
     const files = [...event.target.files];
     event.target.value = '';
+    if (openSheetEl?.id !== 'photoSourceSheet') return;
+    returnToMarker();
     if (!files.length || !cur.sel || !cur.project || batch) return;
     batch = true;
     const context = {
