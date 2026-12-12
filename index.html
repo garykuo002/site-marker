@@ -178,6 +178,17 @@ textarea.field{min-height:60px;resize:vertical}
 <div class="sheet" id="listSheet"><div class="grab"></div><div class="mlist" id="mlist"></div></div>
 
 <div class="sheet" id="menuSheet"><div id="menuBox"></div><button style="width:100%;padding:14px" data-close>取消</button></div>
+<div class="sheet" id="reportSheet" aria-labelledby="reportHeading">
+  <h2 id="reportHeading">匯出施工照片 Word</h2>
+  <label for="reportTitle">報告標題</label>
+  <input class="field" id="reportTitle" maxlength="80">
+  <label for="reportFloor">施工樓層</label>
+  <input class="field" id="reportFloor" maxlength="40">
+  <label for="reportArea">施工區域</label>
+  <input class="field" id="reportArea" maxlength="40">
+  <p id="reportStatus" role="status"></p>
+  <div class="row"><button data-close>關閉</button><button id="makeReport">產生 Word 檔</button><a id="saveReport" hidden>下載 Word 檔</a></div>
+</div>
 
 <div class="sheet" id="helpSheet">
   <div class="grab"></div>
@@ -571,6 +582,7 @@ function centerOn(m){const r=vp.getBoundingClientRect();v.s=Math.max(v.s,v.fit*2
 
 /* ---------- 場所選單 ---------- */
 $('#planMenuBtn').onclick=()=>menu([
+  ['匯出施工照片 Word',()=>openPhotoReport(cur.project)],
   ['立即同步',()=>{toast('同步中…');refresh(true);}],
   ['重新命名',async()=>{const n=prompt('場所名稱',cur.project.name);if(!n||!n.trim())return;
     try{const p=await api('renameProject',{id:cur.project.id,name:n.trim()},true);Object.assign(cur.project,{name:p.name,updated:+p.updated});changed();}catch(e){toast(e.message,3000);}}],
@@ -617,5 +629,6 @@ function start(){show('home');renderHome();syncLabel();refresh(true);}
 })();
 </script>
 <script src="watermark.js"></script>
+<script src="photo-report.js"></script>
 </body>
 </html>
